@@ -1,6 +1,6 @@
 from docutils.core import publish_doctree
 from typing import List
-from localizesh_sdk import Context, Document, Layout, Processor, Segment, IdGenerator
+from localizesh_sdk import Context, Document, LayoutRoot, Processor, Segment, IdGenerator
 from src.utils.post_parse_doctree import post_parse_doctree
 from src.utils.convert_to_ast import convert_to_ast
 from src.utils.convert_to_rst import convert_to_rst
@@ -36,7 +36,7 @@ class RstProcessor(Processor):
             
             return node
 
-        layout: Layout = replace_text_with_segment(ast)
+        layout: LayoutRoot = replace_text_with_segment(ast)
 
         return Document(layout=layout, segments=segments)
     

@@ -1,8 +1,8 @@
 from typing import Dict, List, Callable
-from localizesh_sdk import Layout, LayoutElement, LayoutSegment, Segment
+from localizesh_sdk import LayoutRoot, LayoutElement, LayoutSegment, Segment
 import re
 
-def convert_to_rst(node: Layout, segments: List[Segment]) -> str:
+def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
     if node is None:
         return ""
 
