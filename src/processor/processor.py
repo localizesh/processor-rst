@@ -9,8 +9,7 @@ from src.utils.convert_to_rst import convert_to_rst
 class RstProcessor(Processor):
     
     def parse(self, res: str, ctx: Context) -> Document:
-        generator = IdGenerator(str(ctx))
-        context = str(ctx)
+        generator = IdGenerator()
         doctree = publish_doctree(res)
         doctree = post_parse_doctree(res, doctree)
         ast = convert_to_ast(doctree)
@@ -21,7 +20,7 @@ class RstProcessor(Processor):
                 text = node["value"]
                 tags = node.get("tags", None)
                 
-                segment_id = generator.generate_id(text=text, tags=tags)
+                segment_id = generator.generate_id(text=text, tags=tags, context=str(ctx))
                 segment = {"id": segment_id, "text": text}
                 
                 if tags:
