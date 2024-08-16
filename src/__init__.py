@@ -1,5 +1,3 @@
-from . import utils
-
-from .processor.processor import (
+from .processor import (
     RstProcessor
 )
