@@ -19,7 +19,7 @@ runs:
         cache-dependency-path: setup.py
     - run: pip install setuptools twine
       shell: bash
-    - run: pip install
+    - run: pip install -r requirements.txt
       shell: bash
     - run: python tests/processor_tests.py
       shell: bash
