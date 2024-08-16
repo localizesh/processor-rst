@@ -19,7 +19,9 @@ runs:
         cache-dependency-path: setup.py
     - run: pip install setuptools twine
       shell: bash
-    - run: pip install -r requirements.txt
+    - run: python setup.py egg_info
+      shell: bash
+    - run: pip install -r localizesh_processor_rst.egg-info/requires.txt
       shell: bash
     - run: python tests/processor_tests.py
       shell: bash
