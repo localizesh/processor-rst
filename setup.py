@@ -1,11 +1,10 @@
-from setuptools import setup, find_packages
+from setuptools import setup
+import os
 
 setup(
     name='processors-rst',
-    version='0.0.2',
+    version=os.environ.get('VERSION'),
+    description="processors-rst",
     long_description=open('README.md').read(),
-    package_dir={"processors_rst": "src"},
-    extras_require={
-        "dev": ["twine>=4.0.2"],
-    },
+    package_dir={"processor_rst": "src"},
 )
