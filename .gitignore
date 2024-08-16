@@ -1,6 +1,9 @@
+.idea
+
 # created by virtualenv automatically
-*
+/*
+!/.github
 
 /venv
 
-.idea
+
