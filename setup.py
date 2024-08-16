@@ -6,5 +6,11 @@ setup(
     version=os.environ.get('VERSION'),
     description="Localize.sh RST processor",
     package_dir={"localizesh_processor_rst": "src"},
-    long_description=open('README.md').read()
+    long_description=open('README.md').read(),
+    install_requires=[
+        "docutils>=0.21.2",
+        "parameterized>=0.9.0",
+        "localizesh-sdk>=0.1.2",
+    ],
 )
+
