@@ -5,7 +5,7 @@ sys.path.append(os.path.dirname(SCRIPT_DIR))
 
 import difflib
 import unittest
-from src.processor.processor import RstProcessor
+from src.processor import RstProcessor
 from parameterized import parameterized
 
 def diff_texts(text1, text2, output_file="diff_result.txt"):
