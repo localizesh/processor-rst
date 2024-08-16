@@ -1,0 +1,29 @@
+name: Build
+description: Build
+
+inputs:
+  token:
+    description: GitHub token
+    default: ${{ github.token }}
+  version:
+    description: Build version
+    default: '0.0.0'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12' 
+        cache: pip
+        cache-dependency-path: setup.py
+    - run: pip install setuptools twine
+      shell: bash
+    - run: pip install -r requirements.txt
+      shell: bash
+    - run: python tests/processor_tests.py
+      shell: bash
+    - run: VERSION=${{ inputs.version }} python setup.py sdist bdist_wheel
+      shell: bash
+    - run: twine check dist/*
+      shell: bash
