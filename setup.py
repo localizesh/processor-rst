@@ -2,9 +2,9 @@ from setuptools import setup
 import os
 
 setup(
-    name='processors-rst',
+    name='localizesh-processor-rst',
     version=os.environ.get('VERSION'),
-    description="processors-rst",
-    long_description=open('README.md').read(),
-    package_dir={"processor_rst": "src"},
+    description="Localize.sh RST processor",
+    package_dir={"localizesh_processor_rst": "src"},
+    long_description=open('README.md').read()
 )
