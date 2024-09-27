@@ -88,6 +88,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
             return {
                 "type": "element",
                 "tagName": "system_message",
+                "properties": {},
                 "children": [{"type": "text", "value": n.children[1].astext()}]
             }
         else:
@@ -120,12 +121,15 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         pattern = r"\.\. image:: (\S+)\n\s+:width:\s+(\S+)\n\s+:alt:\s+(.+)"
 
         match = re.match(pattern, text)
+        src = ""
+        width = ""
+        alt = ""
         if match:
             src, width, alt = match.groups()
 
-        custom_tag = "{image0}"
+        custom_tag = "image0"
 
-        return {"type": "element", "tagName": "p", "properties": {}, "children": [{"type": "text", "value": custom_tag, "tags": {custom_tag: {"src_match": src, "width": width, "alt": alt}}}]}
+        return {"type": "element", "tagName": "p", "properties": {}, "children": [{"type": "text", "value": custom_tag, "tags": {custom_tag: {"src": src, "width": width, "alt": alt}}}]}
     
     def reference_handler(n: nodes.reference) -> Dict[str, Any]:
         label = n.astext()

@@ -57,7 +57,7 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         
         if segment_tags:
             for tag_key, tag_value in segment_tags.items():
-                src = tag_value.get('src_match', '')
+                src = tag_value.get('src', '')
                 width = tag_value.get('width', '')
                 alt = tag_value.get('alt', '')
                 rst_string = f".. image:: {src}\n  :width: {width}\n  :alt: {alt}"
