@@ -9,11 +9,11 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
 
     def title_handler(n: nodes.title) -> Dict[str, Any]:
         separator = node.get('separator', '-')
-        title_type = node.get('title_type')
+        header_type = node.get('header_type')
         return {
             "type": "element",
             "tagName": "h",
-            "properties": {"separator": separator, "title_type": title_type},
+            "properties": {"separator": separator, "header_type": header_type},
             "children": [convert_to_ast(child) for child in n.children]
         }
 

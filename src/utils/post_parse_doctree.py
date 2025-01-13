@@ -22,7 +22,7 @@ def post_parse_doctree(text: str, doctree: nodes.document) -> nodes.document:
             [separator, is_section_title] = get_separator_from_line(text, node)
             node['separator'] = separator
             if is_section_title:
-                node['title_type'] = 'section_title'
+                node['header_type'] = 'section'
 
         elif isinstance(node, nodes.list_item):
             node['separator'] = get_marker_list_from_line(text, node)
