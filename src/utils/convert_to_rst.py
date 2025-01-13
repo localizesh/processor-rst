@@ -70,7 +70,12 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         text = convert_to_rst(node.get("children", [{}])[0], segments)
         separator = node.get('properties').get("separator", "-")
         level = separator * len(text)
-        return f"{level}\n{text}\n{level}\n"
+        header_type = node.get('properties').get('header_type')
+
+        if header_type == 'section':
+            return f"{text}\n{level}\n"
+        else:
+            return f"{level}\n{text}\n{level}\n"
     
     def convert_comment(node: LayoutElement) -> str:
         text = convert_to_rst(node.get("children", [{}])[0], segments)

@@ -23,6 +23,7 @@ class TestProcessor(unittest.TestCase):
         self.rstProcessor = RstProcessor()
 
     @parameterized.expand([
+        ("header.rst",),
         ("sample.rst",),
         ("list-table.rst",),
         ("table.rst",),

@@ -1,11 +1,14 @@
 from docutils import nodes
 
 
-def get_separator_from_line(text: str, node: nodes.Node) -> str:
+def get_separator_from_line(text: str, node: nodes.Node) -> [str, bool]:
     line_num = node.line - 1
-    line = text.splitlines()[line_num]
+    line_num_above = node.line - 3
+    spliced_lines = text.splitlines()
+    line = spliced_lines[line_num]
+    is_section_title = line.strip() != spliced_lines[line_num_above].strip()
     separator = line.strip()[0]
-    return separator
+    return [separator, is_section_title]
 
 def get_marker_list_from_line(text: str, node: nodes.Node) -> str:
     line_num = node.line - 1
@@ -16,7 +19,10 @@ def get_marker_list_from_line(text: str, node: nodes.Node) -> str:
 def post_parse_doctree(text: str, doctree: nodes.document) -> nodes.document:
     for node in doctree.traverse():
         if isinstance(node, nodes.title):
-            node['separator'] = get_separator_from_line(text, node)
+            [separator, is_section_title] = get_separator_from_line(text, node)
+            node['separator'] = separator
+            if is_section_title:
+                node['header_type'] = 'section'
 
         elif isinstance(node, nodes.list_item):
             node['separator'] = get_marker_list_from_line(text, node)
