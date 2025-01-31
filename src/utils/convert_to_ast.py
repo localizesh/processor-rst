@@ -93,7 +93,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
                 "children": [{"type": "text", "value": n.children[1].astext()}]
             }
         else:
-            return {}
+            return {"type": "text", "value": ""}
     
     def table_handler(n: nodes.table) -> Dict[str, Any]:
         list_table = node.get('list-table', None)
@@ -184,6 +184,13 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
             "properties": {},
             "children": [{"type": "text", "value": n.rawsource}]
         }
+    def warning_handler(n: nodes.warning) -> Dict[str, Any]:
+         return {
+             "type": "element",
+             "tagName": "warning",
+             "properties": {},
+             "children": [{"type": "text", "value": n.rawsource}]
+         }
 
     handlers_node_types = {
         nodes.document: document_handler,
@@ -215,12 +222,13 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.emphasis: emphasis_handler,
         nodes.target: target_handler,
         nodes.important: important_handler,
-        nodes.note: note_handler
+        nodes.note: note_handler,
+        nodes.warning: warning_handler
     }
 
     for node_type, handler in handlers_node_types.items():
         if isinstance(node, node_type):
             return handler(node)
-    
-    return None
+
+    return {"type": "text", "value": ""}
 
