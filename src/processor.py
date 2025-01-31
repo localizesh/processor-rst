@@ -18,6 +18,9 @@ class RstProcessor(Processor):
         def replace_text_with_segment(node):
             if node and node.get("type") == "text":
                 text = node["value"]
+                if len(text) == 0:
+                    return node
+
                 tags = node.get("tags", None)
                 
                 segment_id = generator.generate_id(text=text, tags=tags, context=str(ctx))

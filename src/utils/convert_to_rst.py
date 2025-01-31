@@ -36,6 +36,7 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
             "target": convert_target,
             "important": convert_important,
             "note": convert_note,
+            "warning": convert_warning,
         }
         tag_name = node.get("tagName")
         if tag_name in tag_handlers:
@@ -80,7 +81,7 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
     def convert_comment(node: LayoutElement) -> str:
         text = convert_to_rst(node.get("children", [{}])[0], segments)
         separator = node.get('properties').get("separator", "..")
-        return f"\n{separator}{text}\n"
+        return f"{separator} {text}"
 
     def convert_p(node: LayoutElement) -> str:
         children = [convert_to_rst(child, segments) for child in node.get("children", [])]
@@ -230,7 +231,13 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
     
     def convert_note(node: LayoutElement) -> str:
         children = [convert_to_rst(child, segments) for child in node.get("children", [])]
-        return ".. note:: " + "\n".join(children) + "\n"
+        children_text = "\n".join(children).replace("\n", "\n   ")
+        return ".. note::\n   " + children_text + "\n"
+
+    def convert_warning(node: LayoutElement) -> str:
+        children = [convert_to_rst(child, segments) for child in node.get("children", [])]
+        children_text = "\n".join(children).replace("\n", "\n   ")
+        return ".. warning::\n   " + children_text + "\n"
 
     handlers = {
         "root": convert_root,
@@ -243,10 +250,6 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         return handlers[node_type](node)
     else:
         return ""
-
-
-
-
 
 def strong(tag: str, content: str, properties: Dict[str, Callable[[str], str]]) -> str:
     separator = properties[tag]['separator']
