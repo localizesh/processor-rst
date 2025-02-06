@@ -2,7 +2,7 @@
 Example .rst File
 #################
 
-Boldface is used  **bold**  for labels that are visible in the user interface. The UI
+Boldface is used **bold** for labels that are visible in the user interface. The UI
 text is surrounded by double asterisks.
 
 Это пример простого документа в формате reStructuredText.

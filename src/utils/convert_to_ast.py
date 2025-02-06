@@ -1,9 +1,11 @@
 from docutils import nodes
-from typing import Dict, Any, Optional
+from localizesh_sdk import Context, Segment, IdGenerator, LayoutRoot
+from typing import Dict, Any, Optional, List
 import re
-
+import json
 
 def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
+
     def text_handler(n: nodes.Text) -> Dict[str, str]:        
         return {"type": "text", "value": n.astext()}
 
@@ -12,61 +14,55 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         header_type = node.get('header_type')
         return {
             "type": "element",
-            "tagName": "h",
-            "properties": {"separator": separator, "header_type": header_type},
+            "tagName": "h3" if header_type == "section" else "h2",
+            "properties": {"separator": separator, "header_type": header_type, "rst_type": "title"},
             "children": [convert_to_ast(child) for child in n.children]
         }
 
     def paragraph_handler(n: nodes.paragraph) -> Dict[str, Any]:
-        num = 0
-        paragraph_text = []
+        children = []
         properties = {}
         for child in n.children:
             node = convert_to_ast(child)
+            children.append(node)
 
-            if node is None:
-                return {
-                    "type": "element",
-                    "tagName": "None",
-                }
-
-            if node.get("type") != "text":
-                num += 1
-                tag_name = node['tagName']
-                custom_tag = f"{tag_name}{num}"
-
-                if 'children' in node:
-                    children_string = node['children'][0]['value']
-                else:
-                    children_string = ''
-
-                if 'properties' in node:
-                    properties[custom_tag] = node['properties']
-
-                paragraph_text.append(f"{{{tag_name}{num}}}{children_string}{{/{tag_name}{num}}}")
-            else:
-                paragraph_text.append(node.get('value'))
-            
-        value = " ".join(paragraph_text)
         return {
             "type": "element",
             "tagName": "p",
             "properties": properties,
-            "children": [{"type": "text", "value": value}]
+            "children": children
         }
     
     def document_handler(n: nodes.document) -> Dict[str, Any]:
-        return {"type": "root", "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "root",
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def list_item_handler(n: nodes.list_item) -> Dict[str, Any]:
         separator = node.get('separator', '-')
-        return {"type": "element", "tagName": "li", "properties": {"separator": separator}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "li",
+            "properties": {"separator": separator},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def list_handler(n: nodes.list_item) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "ul", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "ul",
+            "properties": {},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def section_handler(n: nodes.section) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "section", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "section",
+            "properties": {},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def strong_handler(n: nodes.strong) -> Dict[str, Any]:
         return {
@@ -79,8 +75,8 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
     def comment_handler(n: nodes.comment) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "comment",
-            "properties": {"separator": ".."},
+            "tagName": "p",
+            "properties": {"separator": "..", "rst_type": "comment"},
             "children": [convert_to_ast(child) for child in n.children]
         }
     
@@ -88,8 +84,8 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         if len(n.children) > 1:
             return {
                 "type": "element",
-                "tagName": "system_message",
-                "properties": {},
+                "tagName": "p",
+                "properties": {"rst_type": "system_message"},
                 "children": [{"type": "text", "value": n.children[1].astext()}]
             }
         else:
@@ -97,25 +93,60 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
     
     def table_handler(n: nodes.table) -> Dict[str, Any]:
         list_table = node.get('list-table', None)
-        return {"type": "element", "tagName": "table", "properties": {"list_table": list_table}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "table",
+            "properties": {"list_table": list_table, "rst_type": "table"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def tgroup_handler(n: nodes.tgroup) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "tgroup", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "table",
+            "properties": {"rst_type": "tgroup"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def thead_handler(n: nodes.thead) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "thead", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "thead",
+            "properties": {"rst_type": "thead"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def row_handler(n: nodes.row) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "row", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "tr",
+            "properties": {"rst_type": "row"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def entry_handler(n: nodes.entry) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "entry", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "td",
+            "properties": {"rst_type": "entry"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def tbody_handler(n: nodes.tbody) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "tbody", "properties": {}, "children": [convert_to_ast(child) for child in n.children]}
+        return {
+            "type": "element",
+            "tagName": "tbody",
+            "properties": {"rst_type": "tbody"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
     
     def colspec_handler(n: nodes.colspec) -> Dict[str, Any]:
-        return {"type": "element", "tagName": "tbody", "properties": {}, "children": []}
+        return {
+            "type": "element",
+            "tagName": "tbody",
+            "properties": {"rst_type": "tbody"},
+            "children": []
+        }
     
     def image_handler(n: nodes.image) -> Dict[str, Any]:
         text = n.rawsource
@@ -128,67 +159,76 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         if match:
             src, width, alt = match.groups()
 
-        custom_tag = "image0"
-
-        return {"type": "element", "tagName": "p", "properties": {}, "children": [{"type": "text", "value": custom_tag, "tags": {custom_tag: {"src": src, "width": width, "alt": alt}}}]}
+        return {
+            "type": "element",
+            "tagName": "p",
+            "properties": {},
+            "children": [
+                {
+                    "type": "element",
+                    "tagName": "img",
+                    "properties": {"src": src, "alt": alt, "width": width},
+                    "children": []
+                }
+            ]
+        }
     
     def reference_handler(n: nodes.reference) -> Dict[str, Any]:
         label = n.astext()
         cleaned_string = n.rawsource.replace('`', '').replace('__', '')
         url = cleaned_string.replace(label, '').strip()
-        href_obj = {"href": url}
-
+        url = url[1:len(url) - 1]
         return {
             "type": "element",
-            "tagName": "reference",
-            "properties": href_obj,
+            "tagName": "a",
+            "properties": {"rst_type": "reference", "href": url},
             "children": [convert_to_ast(child) for child in n.children]
         }
     
     def literal_handler(n: nodes.literal) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "literal",
-            "properties": {},
+            "tagName": "p",
+            "properties": {"rst_type": "literal"},
             "children": [convert_to_ast(child) for child in n.children]
         }
     
     def emphasis_handler(n: nodes.emphasis) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "emphasis",
-            "properties": {},
+            "tagName": "em",
+            "properties": {"rst_type": "emphasis"},
             "children": [convert_to_ast(child) for child in n.children]
         }
     
     def target_handler(n: nodes.target) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "target",
-            "properties": {},
+            "tagName": "p",
+            "properties": {"rst_type": "target"},
             "children": [{"type": "text", "value": n.rawsource}]
         }
     
     def important_handler(n: nodes.important) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "important",
-            "properties": {},
+            "tagName": "strong",
+            "properties": {"rst_type": "important"},
             "children": [{"type": "text", "value": n.rawsource}]
         }
     
     def note_handler(n: nodes.note) -> Dict[str, Any]:
         return {
             "type": "element",
-            "tagName": "note",
-            "properties": {},
+            "tagName": "p",
+            "properties": {"rst_type": "note"},
             "children": [{"type": "text", "value": n.rawsource}]
         }
     def warning_handler(n: nodes.warning) -> Dict[str, Any]:
          return {
              "type": "element",
-             "tagName": "warning",
-             "properties": {},
+             "tagName": "p",
+             "properties": {"rst_type": "warning"},
              "children": [{"type": "text", "value": n.rawsource}]
          }
 
@@ -232,3 +272,112 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
 
     return {"type": "text", "value": ""}
 
+
+def hast_to_document(node, ctx: Context) -> LayoutRoot:
+    generator = IdGenerator()
+    segments: List[Segment] = []
+
+    def hast_to_document_recursive(node) -> LayoutRoot:
+        node_type = node.get("type")
+
+        is_contain_custom_tag = False
+        is_contain_text_node_content = False
+        content_length = 0
+        if node and "children" in node:
+            for child in node["children"]:
+                tag_name = child.get("tagName", None)
+                if child.get("type") == "element" or len(child["value"]) > 0:
+                    content_length += 1
+                if is_contain_custom_tag is False:
+                    is_contain_custom_tag = tag_name == "a" or tag_name == "img"
+                if is_contain_text_node_content is False:
+                    is_contain_text_node_content = child["type"] == "text" and len(child["value"]) > 0
+
+        if is_contain_text_node_content and content_length > 1 or is_contain_custom_tag is True:
+            string_structure = hast_to_string(node)
+            segment_id = generator.generate_id(text=string_structure["text"], tags=string_structure["tags"], context=str(ctx))
+            segment = {"id": segment_id, "text": string_structure["text"]}
+
+            if string_structure["tags"]:
+                segment["tags"] = string_structure["tags"]
+            segments.append(segment)
+
+            node["children"] = [{"type": "segment", "id": segment_id}]
+            return node
+
+        elif node_type == "text":
+            text_value = node.get("value")
+            tags = None
+            segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
+            segment = {"id": segment_id, "text": text_value}
+
+            if tags:
+                segment["tags"] = tags
+
+            segments.append(segment)
+
+            return {"type": "segment", "id": segment_id}
+
+        elif node and "children" in node:
+            node["children"] = [hast_to_document_recursive(child) for child in node["children"]]
+
+        return node
+
+    layout = hast_to_document_recursive(node)
+    return layout, segments
+
+def hast_to_string(root_node, options=None) -> str:
+    if options is None:
+        options = {}
+
+    root_context = options.get('rootContext', {'index': -1})
+    tags = {}
+
+    def to_string_recursive(node, context):
+        result = []
+        if "tagName" in node and node['tagName'] == "img":
+            context['index'] += 1
+            node_tag_key = f"{node['tagName']}{context['index'] - 1}"
+
+            if node['properties']:
+                tags[node_tag_key] = node['properties']
+
+            return "{" + node_tag_key + "}"
+
+        elif node['type'] == 'element':
+            node_name = node['tagName']
+            node_tag_key = f"{node_name}{context['index']}"
+            index = context['index']
+
+            context['index'] += 1
+
+            node_properties_keys = list(node['properties'].keys())
+            if node_properties_keys and root_context['index'] != -1:
+                tag_attributes = {}
+                for prop_key in node_properties_keys:
+                    tag_attribute_value = node['properties'][prop_key]
+                    tag_attribute_value_is_object = isinstance(tag_attribute_value, dict)
+                    tag_attributes[prop_key] = (
+                        json.dumps(tag_attribute_value) if tag_attribute_value_is_object else tag_attribute_value
+                    )
+                tags[node_tag_key] = tag_attributes
+
+            tag_string_open = "{" + node_tag_key + "}" if index != -1 else ""
+            tag_string_close = "{/" + node_tag_key + "}" if index != -1 else ""
+
+            result.append(
+                tag_string_open + ''.join(
+                    to_string_recursive(child_node, context) for child_node in node['children']
+                ) + tag_string_close
+            )
+        elif node['type'] == 'text':
+            if 'tags' in node:
+                tags.update(node['tags'])
+            result.append(node['value'])
+
+        return ''.join(result)
+
+    return {
+        'text': to_string_recursive(root_node, root_context),
+        'tags': tags
+    }
