@@ -8,7 +8,7 @@ setup(
     package_dir={"localizesh_processor_rst": "src"},
     long_description=open('README.md').read(),
     install_requires=[
-        "localizesh-sdk>=0.1.3",
+        "localizesh-sdk>=0.1.4",
         "docutils>=0.21.2",
         "parameterized>=0.9.0",
     ],
