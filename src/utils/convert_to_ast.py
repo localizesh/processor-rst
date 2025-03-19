@@ -6,6 +6,24 @@ import json
 
 def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
 
+    def footnote_reference_handler(n: nodes.Text) -> Dict[str, str]:
+
+        return {
+            "type": "text",
+            "value": "[#" + n.get("refid", "") + "]_"
+        }
+
+    def footnote_handler(n: nodes.Text) -> Dict[str, str]:
+        footnote = {
+            "type": "text",
+            "value": ".. [#" + n.get("names", [""])[0] + "] "
+        }
+        children = [convert_to_ast(child) for child in n.children]
+        paragraph = children[1]
+        paragraph_children = paragraph.get("children", [])
+        paragraph_children.insert(0, footnote)
+        return paragraph
+
     def text_handler(n: nodes.Text) -> Dict[str, str]:        
         return {"type": "text", "value": n.astext()}
 
@@ -331,7 +349,9 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.warning: warning_handler,
         nodes.topic: topic_handler,
         nodes.field_body: field_body_handler,
-        nodes.field_name: field_name_handler
+        nodes.field_name: field_name_handler,
+        nodes.footnote_reference: footnote_reference_handler,
+        nodes.footnote: footnote_handler
     }
 
     for node_type, handler in handlers_node_types.items():
