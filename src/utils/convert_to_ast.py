@@ -14,7 +14,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         header_type = node.get('header_type')
         return {
             "type": "element",
-            "tagName": "h3" if header_type == "section" else "h2",
+            "tagName": "h3" if header_type == "section" or header_type is None else "h2",
             "properties": {"separator": separator, "header_type": header_type, "rst_type": "title"},
             "children": [convert_to_ast(child) for child in n.children]
         }
@@ -34,9 +34,25 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         }
     
     def document_handler(n: nodes.document) -> Dict[str, Any]:
+        document_title = n.get("title") != "--title"
+        children = [convert_to_ast(child) for child in n.children]
+
+        if document_title:
+            children.insert(0, {
+                "type": "element",
+                "tagName": "h2",
+                "properties": {"separator": "=", "header_type": "document", "rst_type": "title"},
+                "children": [
+                    {
+                        "type": "text",
+                        "value": n.get("title")
+                    }
+                ]
+            })
+
         return {
             "type": "root",
-            "children": [convert_to_ast(child) for child in n.children]
+            "children": children
         }
     
     def list_item_handler(n: nodes.list_item) -> Dict[str, Any]:
@@ -55,7 +71,46 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
             "properties": {},
             "children": [convert_to_ast(child) for child in n.children]
         }
-    
+
+    def field_handler(n: nodes.list_item) -> Dict[str, Any]:
+        return {
+            "type": "element",
+            "tagName": "table",
+            "properties": {"rst_type": "field"},
+            "children": [
+                {
+                    "type": "element",
+                    "tagName": "tbody",
+                    "properties": {},
+                    "children": [
+                        {
+                            "type": "element",
+                            "tagName": "tr",
+                            "properties": {},
+                            "children": [convert_to_ast(child) for child in n.children]
+                        }
+                    ]
+                }
+            ]
+        }
+
+    def field_name_handler(n: nodes.list_item) -> Dict[str, Any]:
+
+        return {
+            "type": "element",
+            "tagName": "td",
+            "properties": {"cell_type": "key"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
+
+    def field_body_handler(n: nodes.list_item) -> Dict[str, Any]:
+        return {
+            "type": "element",
+            "tagName": "td",
+            "properties": {"cell_type": "value"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
+
     def section_handler(n: nodes.section) -> Dict[str, Any]:
         return {
             "type": "element",
@@ -231,6 +286,15 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
              "properties": {"rst_type": "warning"},
              "children": [{"type": "text", "value": n.rawsource}]
          }
+    def topic_handler(n: nodes.warning) -> Dict[str, Any]:
+        classes = n.get("classes")
+        first_child = n.children[0]
+        return {
+            "type": "element",
+            "tagName": "p",
+            "properties": {"rst_type": "topic", "classes": classes},
+            "children": [convert_to_ast(first_child)]
+        }
 
     handlers_node_types = {
         nodes.document: document_handler,
@@ -245,6 +309,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.option_list: list_handler,
         nodes.bullet_list: list_handler,
         nodes.field_list: list_handler,
+        nodes.field: field_handler,
         nodes.section: section_handler,
         nodes.strong: strong_handler,
         nodes.comment: comment_handler,
@@ -263,7 +328,10 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.target: target_handler,
         nodes.important: important_handler,
         nodes.note: note_handler,
-        nodes.warning: warning_handler
+        nodes.warning: warning_handler,
+        nodes.topic: topic_handler,
+        nodes.field_body: field_body_handler,
+        nodes.field_name: field_name_handler
     }
 
     for node_type, handler in handlers_node_types.items():

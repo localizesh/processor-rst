@@ -1,4 +1,4 @@
-from docutils.core import publish_doctree
+from docutils.core import publish_doctree, publish_from_doctree
 
 from localizesh_sdk import Context, Document, Processor
 from .utils.post_parse_doctree import post_parse_doctree
