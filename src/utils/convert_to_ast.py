@@ -222,15 +222,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         }
     
     def image_handler(n: nodes.image) -> Dict[str, Any]:
-        text = n.rawsource
-        pattern = r"\.\. image:: (\S+)\n\s+:width:\s+(\S+)\n\s+:alt:\s+(.+)"
-
-        match = re.match(pattern, text)
-        src = ""
-        width = ""
-        alt = ""
-        if match:
-            src, width, alt = match.groups()
+        attributes = n.attributes
 
         return {
             "type": "element",
@@ -240,7 +232,12 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
                 {
                     "type": "element",
                     "tagName": "img",
-                    "properties": {"src": src, "alt": alt, "width": width},
+                    "properties": {
+                        "src": attributes.get("uri", ""),
+                        "alt": attributes.get("alt", ""),
+                        "width": attributes.get("width", ""),
+                        "align": attributes.get("align", ""),
+                    },
                     "children": []
                 }
             ]

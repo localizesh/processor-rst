@@ -84,7 +84,11 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
             src = properties.get('src', '')
             width = properties.get('width', '')
             alt = properties.get('alt', '')
+            align = properties.get('align', None)
             rst_string = f".. image:: {src}\n  :width: {width}\n  :alt: {alt}"
+            if align:
+                rst_string = rst_string + "\n  :align: " + align
+
         return rst_string
 
     def convert_reference(node: LayoutElement) -> str:
