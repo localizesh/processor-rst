@@ -6,6 +6,24 @@ import json
 
 def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
 
+    def math_block_handler(n: nodes.Text) -> Dict[str, str]:
+        text = n.astext()
+        names = n.get("names", None)
+        return {
+            "type": "element",
+            "tagName": "pre",
+            "properties": {"rst_type": "math_block", "names": names},
+            "children": [{
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [{
+                    "type": "text",
+                    "value": text
+                }]
+            }]
+        }
+
     def footnote_reference_handler(n: nodes.Text) -> Dict[str, str]:
 
         return {
@@ -348,7 +366,8 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.field_body: field_body_handler,
         nodes.field_name: field_name_handler,
         nodes.footnote_reference: footnote_reference_handler,
-        nodes.footnote: footnote_handler
+        nodes.footnote: footnote_handler,
+        nodes.math_block: math_block_handler
     }
 
     for node_type, handler in handlers_node_types.items():

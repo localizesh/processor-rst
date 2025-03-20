@@ -43,7 +43,8 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
             "important": convert_important,
             "note": convert_note,
             "warning": convert_warning,
-            "topic": convert_topic
+            "topic": convert_topic,
+            "math_block": convert_math_block
         }
 
         node_properties = node.get("properties")
@@ -59,6 +60,21 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         text = convert_hast_children(node.get("children", []))
 
         return f".. {classes}:: {text}"
+
+    def convert_math_block(node: LayoutElement) -> str:
+        # names = node.get("properties").get("names")
+        code = node.get("children")[0]
+        code_text = convert_to_rst(code.get("children")[0], segments)
+        is_multiline = code_text.count('\n') > 0
+
+        result_text = code_text
+        if is_multiline:
+            result_text = "\n   " + "   ".join(code_text.splitlines(True)) + "\n"
+        else:
+            result_text = " " + result_text + "\n"
+
+        return ".. math::" + result_text
+
     def convert_strong(node: LayoutElement) -> str:
         properties = node.get("properties")
         separator = properties.get("separator", "**")
