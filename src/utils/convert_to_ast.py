@@ -411,16 +411,19 @@ def hast_to_document(node, ctx: Context) -> LayoutRoot:
 
         elif node_type == "text":
             text_value = node.get("value")
-            tags = None
-            segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
-            segment = {"id": segment_id, "text": text_value}
+            if len(text_value) > 0:
+                tags = None
+                segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
+                segment = {"id": segment_id, "text": text_value}
 
-            if tags:
-                segment["tags"] = tags
+                if tags:
+                    segment["tags"] = tags
 
-            segments.append(segment)
+                segments.append(segment)
 
-            return {"type": "segment", "id": segment_id}
+                return {"type": "segment", "id": segment_id}
+            else:
+                return node
 
         elif node and "children" in node:
             node["children"] = [hast_to_document_recursive(child) for child in node["children"]]
