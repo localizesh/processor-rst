@@ -23,7 +23,7 @@ class TestProcessor(unittest.TestCase):
         self.rstProcessor = RstProcessor()
 
     @parameterized.expand([
-        ("edge.rst"),
+        ("edge.rst",),
         ("header.rst",),
         ("sample.rst",),
         ("list-table.rst",),
@@ -33,6 +33,9 @@ class TestProcessor(unittest.TestCase):
         ("styles.rst",),
         ("code-block.rst",),
         ("comments.rst",),
+        ("math_block.rst",),
+        ("footnote.rst",),
+        ("field.rst",),
     ])
     def test_compare(self, filename):
         with open(f"./tests/source_files/{filename}", "r", encoding="utf-8") as file:

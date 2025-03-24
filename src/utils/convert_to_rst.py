@@ -43,6 +43,8 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
             "important": convert_important,
             "note": convert_note,
             "warning": convert_warning,
+            "topic": convert_topic,
+            "math_block": convert_math_block
         }
 
         node_properties = node.get("properties")
@@ -51,6 +53,27 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         if rst_type or tag_name in tag_handlers:
             return tag_handlers[rst_type or tag_name](node)
         return ""
+
+    def convert_topic(node: LayoutElement) -> str:
+        properties = node.get("properties")
+        classes = properties.get("classes")[0]
+        text = convert_hast_children(node.get("children", []))
+
+        return f".. {classes}:: {text}"
+
+    def convert_math_block(node: LayoutElement) -> str:
+        # names = node.get("properties").get("names")
+        code = node.get("children")[0]
+        code_text = convert_to_rst(code.get("children")[0], segments)
+        is_multiline = code_text.count('\n') > 0
+
+        result_text = code_text
+        if is_multiline:
+            result_text = "\n   " + "   ".join(code_text.splitlines(True)) + "\n"
+        else:
+            result_text = " " + result_text + "\n"
+
+        return ".. math::" + result_text
 
     def convert_strong(node: LayoutElement) -> str:
         properties = node.get("properties")
@@ -77,7 +100,11 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
             src = properties.get('src', '')
             width = properties.get('width', '')
             alt = properties.get('alt', '')
+            align = properties.get('align', None)
             rst_string = f".. image:: {src}\n  :width: {width}\n  :alt: {alt}"
+            if align:
+                rst_string = rst_string + "\n  :align: " + align
+
         return rst_string
 
     def convert_reference(node: LayoutElement) -> str:
@@ -108,11 +135,17 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
     def convert_h(node: LayoutElement) -> str:
         text = convert_to_rst(node.get("children", [{}])[0], segments)
         separator = node.get('properties').get("separator", "-")
+
+        if separator is None:
+            return text
+
         level = separator * len(text)
         header_type = node.get('properties').get('header_type')
 
         if header_type == 'section':
             return f"{text}\n{level}\n"
+        elif header_type == 'document':
+            return f".. title:: {text}\n"
         else:
             return f"{level}\n{text}\n{level}\n"
 
@@ -149,9 +182,16 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         return "\n\n".join(items)
 
     def convert_field(node: LayoutElement) -> str:
-        name = convert_to_rst(node.get('children', [{}])[0], segments)
-        body = convert_to_rst(node.get('children', [{}])[1], segments)
-        return f"{name}:\n  {body}"
+        tr = node.get("children")[0].get("children")[0]
+        if tr.get("tagName") == "tr":
+            tr_children = tr.get("children")
+            field_name = convert_to_rst(tr_children[0].get("children")[0], segments)
+            field_body = convert_to_rst(tr_children[1].get("children")[0].get("children")[0], segments)
+            return f"\n:{field_name}: {field_body}\n"
+        else:
+            name = convert_to_rst(node.get('children', [{}])[0], segments)
+            body = convert_to_rst(node.get('children', [{}])[1], segments)
+            return f"{name}:\n  {body}"
 
     def convert_system_message(node: LayoutElement) -> str:
         return convert_to_rst(node.get("children", [{}])[0], segments)

@@ -6,6 +6,42 @@ import json
 
 def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
 
+    def math_block_handler(n: nodes.Text) -> Dict[str, str]:
+        text = n.astext()
+        names = n.get("names", None)
+        return {
+            "type": "element",
+            "tagName": "pre",
+            "properties": {"rst_type": "math_block", "names": names},
+            "children": [{
+                "type": "element",
+                "tagName": "code",
+                "properties": {},
+                "children": [{
+                    "type": "text",
+                    "value": text
+                }]
+            }]
+        }
+
+    def footnote_reference_handler(n: nodes.Text) -> Dict[str, str]:
+
+        return {
+            "type": "text",
+            "value": "[#" + n.get("refid", "") + "]_"
+        }
+
+    def footnote_handler(n: nodes.Text) -> Dict[str, str]:
+        footnote = {
+            "type": "text",
+            "value": ".. [#" + n.get("names", [""])[0] + "] "
+        }
+        children = [convert_to_ast(child) for child in n.children]
+        paragraph = children[1]
+        paragraph_children = paragraph.get("children", [])
+        paragraph_children.insert(0, footnote)
+        return paragraph
+
     def text_handler(n: nodes.Text) -> Dict[str, str]:        
         return {"type": "text", "value": n.astext()}
 
@@ -14,7 +50,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         header_type = node.get('header_type')
         return {
             "type": "element",
-            "tagName": "h3" if header_type == "section" else "h2",
+            "tagName": "h3" if header_type == "section" or header_type is None else "h2",
             "properties": {"separator": separator, "header_type": header_type, "rst_type": "title"},
             "children": [convert_to_ast(child) for child in n.children]
         }
@@ -34,9 +70,25 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         }
     
     def document_handler(n: nodes.document) -> Dict[str, Any]:
+        document_title = n.get("title") != "--title"
+        children = [convert_to_ast(child) for child in n.children]
+
+        if document_title:
+            children.insert(0, {
+                "type": "element",
+                "tagName": "h2",
+                "properties": {"separator": "=", "header_type": "document", "rst_type": "title"},
+                "children": [
+                    {
+                        "type": "text",
+                        "value": n.get("title")
+                    }
+                ]
+            })
+
         return {
             "type": "root",
-            "children": [convert_to_ast(child) for child in n.children]
+            "children": children
         }
     
     def list_item_handler(n: nodes.list_item) -> Dict[str, Any]:
@@ -55,7 +107,46 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
             "properties": {},
             "children": [convert_to_ast(child) for child in n.children]
         }
-    
+
+    def field_handler(n: nodes.list_item) -> Dict[str, Any]:
+        return {
+            "type": "element",
+            "tagName": "table",
+            "properties": {"rst_type": "field"},
+            "children": [
+                {
+                    "type": "element",
+                    "tagName": "tbody",
+                    "properties": {},
+                    "children": [
+                        {
+                            "type": "element",
+                            "tagName": "tr",
+                            "properties": {},
+                            "children": [convert_to_ast(child) for child in n.children]
+                        }
+                    ]
+                }
+            ]
+        }
+
+    def field_name_handler(n: nodes.list_item) -> Dict[str, Any]:
+
+        return {
+            "type": "element",
+            "tagName": "td",
+            "properties": {"cell_type": "key"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
+
+    def field_body_handler(n: nodes.list_item) -> Dict[str, Any]:
+        return {
+            "type": "element",
+            "tagName": "td",
+            "properties": {"cell_type": "value"},
+            "children": [convert_to_ast(child) for child in n.children]
+        }
+
     def section_handler(n: nodes.section) -> Dict[str, Any]:
         return {
             "type": "element",
@@ -149,15 +240,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         }
     
     def image_handler(n: nodes.image) -> Dict[str, Any]:
-        text = n.rawsource
-        pattern = r"\.\. image:: (\S+)\n\s+:width:\s+(\S+)\n\s+:alt:\s+(.+)"
-
-        match = re.match(pattern, text)
-        src = ""
-        width = ""
-        alt = ""
-        if match:
-            src, width, alt = match.groups()
+        attributes = n.attributes
 
         return {
             "type": "element",
@@ -167,7 +250,12 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
                 {
                     "type": "element",
                     "tagName": "img",
-                    "properties": {"src": src, "alt": alt, "width": width},
+                    "properties": {
+                        "src": attributes.get("uri", ""),
+                        "alt": attributes.get("alt", ""),
+                        "width": attributes.get("width", ""),
+                        "align": attributes.get("align", ""),
+                    },
                     "children": []
                 }
             ]
@@ -231,6 +319,15 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
              "properties": {"rst_type": "warning"},
              "children": [{"type": "text", "value": n.rawsource}]
          }
+    def topic_handler(n: nodes.warning) -> Dict[str, Any]:
+        classes = n.get("classes")
+        first_child = n.children[0]
+        return {
+            "type": "element",
+            "tagName": "p",
+            "properties": {"rst_type": "topic", "classes": classes},
+            "children": [convert_to_ast(first_child)]
+        }
 
     handlers_node_types = {
         nodes.document: document_handler,
@@ -245,6 +342,7 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.option_list: list_handler,
         nodes.bullet_list: list_handler,
         nodes.field_list: list_handler,
+        nodes.field: field_handler,
         nodes.section: section_handler,
         nodes.strong: strong_handler,
         nodes.comment: comment_handler,
@@ -263,7 +361,13 @@ def convert_to_ast(node: nodes.Node) -> Optional[Dict[str, Any]]:
         nodes.target: target_handler,
         nodes.important: important_handler,
         nodes.note: note_handler,
-        nodes.warning: warning_handler
+        nodes.warning: warning_handler,
+        nodes.topic: topic_handler,
+        nodes.field_body: field_body_handler,
+        nodes.field_name: field_name_handler,
+        nodes.footnote_reference: footnote_reference_handler,
+        nodes.footnote: footnote_handler,
+        nodes.math_block: math_block_handler
     }
 
     for node_type, handler in handlers_node_types.items():
@@ -307,16 +411,19 @@ def hast_to_document(node, ctx: Context) -> LayoutRoot:
 
         elif node_type == "text":
             text_value = node.get("value")
-            tags = None
-            segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
-            segment = {"id": segment_id, "text": text_value}
+            if len(text_value) > 0:
+                tags = None
+                segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
+                segment = {"id": segment_id, "text": text_value}
 
-            if tags:
-                segment["tags"] = tags
+                if tags:
+                    segment["tags"] = tags
 
-            segments.append(segment)
+                segments.append(segment)
 
-            return {"type": "segment", "id": segment_id}
+                return {"type": "segment", "id": segment_id}
+            else:
+                return node
 
         elif node and "children" in node:
             node["children"] = [hast_to_document_recursive(child) for child in node["children"]]
