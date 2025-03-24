@@ -390,12 +390,12 @@ def hast_to_document(node, ctx: Context) -> LayoutRoot:
         if node and "children" in node:
             for child in node["children"]:
                 tag_name = child.get("tagName", None)
-                if child.get("type") == "element" or len(child["value"]) > 0:
+                if child.get("type") == "element" or child["value"] is not None and len(child["value"]) > 0:
                     content_length += 1
                 if is_contain_custom_tag is False:
                     is_contain_custom_tag = tag_name == "a" or tag_name == "img"
                 if is_contain_text_node_content is False:
-                    is_contain_text_node_content = child["type"] == "text" and len(child["value"]) > 0
+                    is_contain_text_node_content = child["type"] == "text" and child["value"] is not None and len(child["value"]) > 0
 
         if is_contain_text_node_content and content_length > 1 or is_contain_custom_tag is True:
             string_structure = hast_to_string(node)
@@ -411,7 +411,7 @@ def hast_to_document(node, ctx: Context) -> LayoutRoot:
 
         elif node_type == "text":
             text_value = node.get("value")
-            if len(text_value) > 0:
+            if text_value is not None and len(text_value) > 0:
                 tags = None
                 segment_id = generator.generate_id(text=text_value, tags=tags, context=str(ctx))
                 segment = {"id": segment_id, "text": text_value}

@@ -139,7 +139,7 @@ def convert_to_rst(node: LayoutRoot, segments: List[Segment]) -> str:
         if separator is None:
             return text
 
-        level = separator * len(text)
+        level = separator * len(text if text is not None else "")
         header_type = node.get('properties').get('header_type')
 
         if header_type == 'section':
