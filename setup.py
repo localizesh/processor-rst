@@ -13,7 +13,7 @@ setup(
         'License :: OSI Approved :: Apache Software License',
     ],
     install_requires=[
-        "localizesh-sdk>=0.1.4",
+        "localizesh-sdk>=0.1.5",
         "docutils>=0.21.2",
         "parameterized>=0.9.0",
     ],
