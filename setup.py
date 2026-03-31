@@ -7,6 +7,11 @@ setup(
     description="Localize.sh RST processor",
     package_dir={"localizesh_processor_rst": "src"},
     long_description=open('README.md').read(),
+    long_description_content_type='text/markdown',
+    license='Apache-2.0',
+    classifiers=[
+        'License :: OSI Approved :: Apache Software License',
+    ],
     install_requires=[
         "localizesh-sdk>=0.1.4",
         "docutils>=0.21.2",
